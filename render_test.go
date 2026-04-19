@@ -180,6 +180,20 @@ func TestRenderNestedList(t *testing.T) {
 	}
 }
 
+func TestRenderListItemContinuationLine(t *testing.T) {
+	src := "- first item with a long\n  continuation line here\n- second"
+	got := renderString(t, src, renderOpts{width: 80})
+	if !strings.Contains(got, "• first item with a long continuation line here") {
+		t.Errorf("render list continuation: expected merged item in %q", got)
+	}
+	if !strings.Contains(got, "• second") {
+		t.Errorf("render list continuation: missing second item in %q", got)
+	}
+	if strings.Contains(got, "    continuation") {
+		t.Errorf("render list continuation: continuation rendered as code block in %q", got)
+	}
+}
+
 func TestRenderBoldKeepsOuterStyle(t *testing.T) {
 	got := renderString(t, "## a **b** c", renderOpts{width: 80, color: true})
 	if !strings.Contains(got, "a") || !strings.Contains(got, "b") || !strings.Contains(got, "c") {

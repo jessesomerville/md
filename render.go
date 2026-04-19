@@ -377,6 +377,28 @@ func (r *blockRenderer) writeList(lines []string, start int) int {
 		if !ok {
 			break
 		}
+		i++
+		// Absorb continuation lines: any non-blank line indented at least to
+		// the item's content column that doesn't itself start a new list item.
+		contentCol := indent + len(marker) + 1
+		for i < len(lines) {
+			next := lines[i]
+			if strings.TrimSpace(next) == "" {
+				break
+			}
+			if nextOk, _, _, _ := matchListItem(next); nextOk {
+				break
+			}
+			leading := 0
+			for leading < len(next) && next[leading] == ' ' {
+				leading++
+			}
+			if leading < contentCol {
+				break
+			}
+			content += " " + strings.TrimSpace(next)
+			i++
+		}
 		var bullet string
 		if marker == "-" || marker == "*" || marker == "+" {
 			depth := indent / 2
@@ -393,7 +415,6 @@ func (r *blockRenderer) writeList(lines []string, start int) int {
 		runs := parseInline(content, r.opts.color)
 		out := wrap(runs, r.opts.width, styledPrefix, cont)
 		fmt.Fprintln(r.w, out)
-		i++
 	}
 	r.wroteAny = true
 	r.atBlank = false
